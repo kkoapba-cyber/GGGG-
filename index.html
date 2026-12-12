@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بوابة الاختبارات الجامعية</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--purple:#6750a4;--pale:#f0effb;--ink:#202124;--muted:#687078;--line:#dadce0;--green:#16835d}
+*{box-sizing:border-box}body{margin:0;background:var(--pale);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:#fff;border-top:9px solid var(--purple);border-bottom:1px solid var(--line);padding:16px max(18px,calc((100% - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:bold;font-size:19px}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+main{max-width:980px;margin:26px auto;padding:0 14px}.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;margin-bottom:15px;box-shadow:0 1px 2px #00000008}
+h1{font-size:25px;font-weight:500;line-height:1.6;margin:0 0 8px}h2{font-size:20px;font-weight:500;margin:0 0 18px}h3{font-size:17px;font-weight:600}
+p{line-height:1.8}.muted{color:var(--muted);font-size:13px;line-height:1.8}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+label{display:block;font-size:15px;margin:15px 0 8px}input,textarea,select{width:100%;padding:12px;border:0;border-bottom:1px solid #aaa;background:#fff;font:15px Tahoma;outline:none}input:focus,textarea:focus,select:focus{border-bottom:2px solid var(--purple)}
+textarea{min-height:72px;resize:vertical}.field{margin:12px 0}.btn{border:0;border-radius:5px;padding:12px 19px;background:var(--purple);color:white;font:15px Tahoma;cursor:pointer}.btn.alt{background:#eee9f8;color:#4f3b88}.btn.danger{background:#a83232}.btn:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#eee9f8;color:#4f3b88;font-size:12px}.notice{padding:12px 14px;background:#f8f6ff;border-right:4px solid var(--purple);border-radius:5px;font-size:13px;line-height:1.8;margin:12px 0}.error{color:#b3261e}.success{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.choice{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:7px;margin:9px 0;cursor:pointer}.choice input{width:18px;accent-color:var(--purple)}
+.examtop{display:flex;justify-content:space-between;align-items:center;gap:12px}.timer{padding:10px 14px;background:#f5f1ff;color:#513b8b;border-radius:7px;font-weight:bold}.qbox{border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:11px;border-bottom:1px solid var(--line);text-align:right}th{background:#f8f7fc}
+footer{text-align:center;color:#7b7b86;font-size:12px;padding:20px}
+@media(max-width:600px){main{margin:12px auto}.card{padding:19px}.examtop{align-items:flex-start;flex-direction:column}h1{font-size:22px}header{padding:14px 18px}}
+</style></head>
+<body>
+<header><div><div class="brand">🎓 بوابة الاختبارات الجامعية</div><div class="sub">نظام إلكتروني للطلاب وأعضاء الهيئة التدريسية</div></div><button id="logoutBtn" class="btn alt hidden" onclick="logout()">تسجيل الخروج</button></header>
+<main>
+<section id="auth">
+ <div class="card"><h1>مرحباً بك</h1><p class="muted">سجّل الدخول إلى حسابك، أو أنشئ حساباً جديداً للبدء.</p>
+  <div class="grid">
+   <div><label>الاسم الرباعي</label><input id="signupName" placeholder="الاسم الكامل"></div>
+   <div><label>الرقم الجامعي أو رقم الهوية</label><input id="signupStudentId" placeholder="اختياري"></div>
+   <div><label>القسم</label><input id="signupDepartment" placeholder="القسم العلمي"></div>
+   <div><label>المرحلة</label><select id="signupStage"><option value="">اختر المرحلة</option><option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option><option>الخامسة</option></select></div>
+   <div><label>البريد الإلكتروني</label><input id="authEmail" type="email" placeholder="name@example.com"></div>
+   <div><label>كلمة المرور</label><input id="authPassword" type="password" placeholder="6 أحرف على الأقل"></div>
+  </div>
+  <div class="row" style="margin-top:18px"><button class="btn" onclick="signIn()">تسجيل الدخول</button><button class="btn alt" onclick="signUp()">إنشاء حساب طالب</button></div>
+  <div id="authMsg" class="muted"></div>
+ </div>
+ <div class="notice">حساب الأستاذ يُنشأ أولاً كحساب عادي، ثم يرفع مدير قاعدة البيانات صلاحية الحساب إلى «teacher» وفق التعليمات في ملف README.</div>
+</section>
+
+<section id="studentHome" class="hidden">
+ <div class="card"><div class="row between"><div><h1>بوابة الطالب</h1><div id="studentWelcome" class="muted"></div></div><span class="tag">طالب</span></div>
+ <h2 style="margin-top:22px">الالتحاق بامتحان</h2><label>رمز الامتحان</label><input id="joinCode" placeholder="أدخل الرمز الذي زودك به الأستاذ">
+ <div class="row" style="margin-top:15px"><button class="btn" onclick="joinExam()">عرض الامتحان</button></div><div id="studentMsg" class="muted"></div>
+ </div>
+ <div id="studentExam" class="card hidden"></div>
+</section>
+
+<section id="teacherHome" class="hidden">
+ <div class="card"><div class="row between"><div><h1>لوحة الأستاذ</h1><div id="teacherWelcome" class="muted"></div></div><span class="tag">أستاذ</span></div></div>
+ <div class="card"><h2>إنشاء امتحان جديد</h2>
+  <div class="grid"><div><label>عنوان الامتحان</label><input id="examTitle" placeholder="مثلاً: امتحان الحاسوب"></div><div><label>مدة الامتحان بالدقائق</label><input id="examDuration" type="number" min="1" max="300" value="30"></div></div>
+  <label>البريد الإلكتروني لاستلام إشعارات الإجابات</label><input id="notifyEmail" type="email" placeholder="teacher@example.com">
+  <div id="questionBuilder"></div>
+  <div class="row"><button class="btn alt" onclick="addQuestion()">＋ إضافة سؤال</button><button class="btn" onclick="createExam()">إنشاء الامتحان ونشره</button></div>
+  <div id="createMsg" class="muted"></div>
+ </div>
+ <div class="card"><h2>امتحاناتي ونتائج الطلاب</h2><div id="teacherExams" class="muted">جارٍ التحميل...</div></div>
+</section>
+
+<section id="activeExam" class="card hidden"></section>
+<section id="resultPage" class="card hidden"></section>
+</main>
+<footer>بوابة الاختبارات الجامعية — يلزم إعداد قاعدة بيانات واستضافة لتفعيل الاستخدام الفعلي</footer>
+<script>
+const SUPABASE_URL = "https://kncimhxtgxzqzlyfjont.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_0Ss4kq-pV4tcgDDUqoHV_Q_pM1OBkqn";
+let sb=null,user=null,profile=null,activeExam=null,activeQuestions=[],selected={},timerHandle=null,secondsLeft=0,questionCount=0;
+function el(id){return document.getElementById(id)}
+function show(id){['auth','studentHome','teacherHome','activeExam','resultPage'].forEach(x=>el(x).classList.add('hidden'));el(id).classList.remove('hidden')}
+function msg(id,t,cls='muted'){el(id).className=cls;el(id).textContent=t}
+function init(){if(SUPABASE_URL.startsWith('ضع-')){msg('authMsg','قبل الاستخدام، افتح ملف README وأكمل إعداد Supabase ثم ضع الرابط والمفتاح في أعلى ملف index.html.');return;}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);sb.auth.onAuthStateChange((_e,s)=>{if(s?.user)loadProfile(s.user);else{user=null;profile=null;show('auth');el('logoutBtn').classList.add('hidden')}});sb.auth.getSession().then(({data})=>{if(data.session)loadProfile(data.session.user)});}
+async function signUp(){if(!sb)return;let email=el('authEmail').value.trim(),password=el('authPassword').value;if(password.length<6)return msg('authMsg','كلمة المرور يجب ألا تقل عن 6 أحرف.','error');let full_name=el('signupName').value.trim();if(!full_name)return msg('authMsg','يرجى إدخال الاسم الرباعي.','error');let {error}=await sb.auth.signUp({email,password,options:{data:{full_name,student_id:el('signupStudentId').value.trim(),department:el('signupDepartment').value.trim(),stage:el('signupStage').value}}});msg('authMsg',error?error.message:'تم إنشاء الحساب. تحقق من بريدك إذا كان تأكيد البريد مفعلاً.');}
+async function signIn(){if(!sb)return;let {error}=await sb.auth.signInWithPassword({email:el('authEmail').value.trim(),password:el('authPassword').value});msg('authMsg',error?error.message:'تم تسجيل الدخول.');}
+async function logout(){if(sb)await sb.auth.signOut()}
+async function loadProfile(u){user=u;let {data:p,error}=await sb.from('profiles').select('*').eq('id',u.id).single();if(error){msg('authMsg','تعذر تحميل الملف الشخصي: '+error.message,'error');return;}profile=p;el('logoutBtn').classList.remove('hidden');if(p.role==='teacher'){show('teacherHome');el('teacherWelcome').textContent=u.email;addQuestion();loadTeacherExams();}else{show('studentHome');el('studentWelcome').textContent=u.email;}}
+function addQuestion(){questionCount++;let d=document.createElement('div');d.className='qbox';d.dataset.q='1';d.innerHTML=`<h3>السؤال ${questionCount}</h3><label>نص السؤال</label><textarea class="prompt" placeholder="اكتب السؤال هنا"></textarea><div class="grid"><div><label>الخيار الأول</label><input class="opt" placeholder="الخيار الأول"></div><div><label>الخيار الثاني</label><input class="opt" placeholder="الخيار الثاني"></div><div><label>الخيار الثالث</label><input class="opt" placeholder="الخيار الثالث"></div><div><label>الخيار الرابع</label><input class="opt" placeholder="الخيار الرابع"></div></div><label>الإجابة الصحيحة</label><select class="correct"><option value="0">الخيار الأول</option><option value="1">الخيار الثاني</option><option value="2">الخيار الثالث</option><option value="3">الخيار الرابع</option></select><label>درجة السؤال</label><input class="points" type="number" min="1" value="1"><button class="btn danger" style="margin-top:12px" onclick="this.parentElement.remove()">حذف السؤال</button>`;el('questionBuilder').append(d);}
+async function createExam(){let title=el('examTitle').value.trim(),duration=Number(el('examDuration').value),notify=el('notifyEmail').value.trim();if(!title||!duration||!notify)return msg('createMsg','أكمل عنوان الامتحان والمدة وبريد الإشعار.','error');let blocks=[...el('questionBuilder').children],payload=[];for(let b of blocks){let prompt=b.querySelector('.prompt').value.trim(),opts=[...b.querySelectorAll('.opt')].map(x=>x.value.trim()),correct=Number(b.querySelector('.correct').value),points=Number(b.querySelector('.points').value);if(!prompt||opts.some(x=>!x)||!points)return msg('createMsg','أكمل جميع بيانات الأسئلة والخيارات.','error');payload.push({prompt,options:opts,correct_option:correct,points});}if(!payload.length)return msg('createMsg','أضف سؤالاً واحداً على الأقل.','error');let code=Math.random().toString(36).slice(2,8).toUpperCase();let {data:exam,error}=await sb.from('exams').insert({teacher_id:user.id,title,duration_minutes:duration,code,notify_email:notify,is_published:true}).select().single();if(error)return msg('createMsg',error.message,'error');let qs=payload.map((q,i)=>({exam_id:exam.id,prompt:q.prompt,options:q.options,position:i+1,points:q.points}));let {data:inserted,error:e1}=await sb.from('questions').insert(qs).select();if(e1){await sb.from('exams').delete().eq('id',exam.id);return msg('createMsg','تعذر حفظ الأسئلة: '+e1.message,'error');}let keys=inserted.map((q,i)=>({question_id:q.id,exam_id:exam.id,correct_option:payload[i].correct_option}));let {error:e2}=await sb.from('answer_keys').insert(keys);if(e2)return msg('createMsg','تم إنشاء الامتحان لكن تعذر حفظ مفاتيح الإجابة: '+e2.message,'error');msg('createMsg','تم نشر الامتحان. رمز الدخول للطلاب: '+code,'success');el('questionBuilder').innerHTML='';questionCount=0;addQuestion();loadTeacherExams();}
+async function loadTeacherExams(){let {data:exams,error}=await sb.from('exams').select('*').eq('teacher_id',user.id).order('created_at',{ascending:false});if(error)return el('teacherExams').textContent=error.message;if(!exams.length)return el('teacherExams').textContent='لا توجد امتحانات حتى الآن.';el('teacherExams').innerHTML='';for(let ex of exams){let box=document.createElement('div');box.className='qbox';let h=document.createElement('h3');h.textContent=ex.title;let p=document.createElement('p');p.className='muted';p.textContent='رمز الامتحان: '+ex.code+' — المدة: '+ex.duration_minutes+' دقيقة';let b=document.createElement('button');b.className='btn alt';b.textContent='عرض النتائج';b.onclick=()=>loadResults(ex.id,box);box.append(h,p,b);el('teacherExams').append(box);}}
+async function loadResults(examId,box){let {data,error}=await sb.from('submissions').select('id,student_name,student_email,score,max_score,submitted_at').eq('exam_id',examId).order('submitted_at',{ascending:false});if(error){alert(error.message);return;}let table=document.createElement('table');table.innerHTML='<tr><th>اسم الطالب</th><th>البريد</th><th>الدرجة</th><th>وقت التسليم</th></tr>';for(let r of data){let tr=document.createElement('tr');[r.student_name,r.student_email,`${r.score}/${r.max_score}`,new Date(r.submitted_at).toLocaleString('ar-IQ')].forEach(v=>{let td=document.createElement('td');td.textContent=v??'';tr.append(td)});table.append(tr);}let old=box.querySelector('table');if(old)old.remove();box.append(table);if(!data.length){let p=document.createElement('p');p.textContent='لم تصل إجابات بعد.';box.append(p);}}
+async function joinExam(){let code=el('joinCode').value.trim().toUpperCase();if(!code)return msg('studentMsg','أدخل رمز الامتحان.','error');let {data:ex,error}=await sb.from('exams').select('*').eq('code',code).eq('is_published',true).single();if(error||!ex)return msg('studentMsg','لم يتم العثور على امتحان منشور بهذا الرمز.','error');let {data:qs,error:e}=await sb.from('questions').select('id,prompt,options,position,points').eq('exam_id',ex.id).order('position');if(e)return msg('studentMsg',e.message,'error');activeExam=ex;activeQuestions=qs;selected={};renderStudentExam();}
+function renderStudentExam(){show('studentHome');let box=el('studentExam');box.classList.remove('hidden');box.innerHTML=`<h2>${escapeHtml(activeExam.title)}</h2><p class="muted">مدة الامتحان ${activeExam.duration_minutes} دقيقة. يبدأ الوقت عند فتح الامتحان.</p><button class="btn" onclick="startStudentExam()">ابدأ الآن</button>`;}
+function startStudentExam(){show('activeExam');secondsLeft=activeExam.duration_minutes*60;drawExam();timerHandle=setInterval(()=>{secondsLeft--;let t=el('examTimer');if(t)t.textContent=formatTime(secondsLeft);if(secondsLeft<=0)finishExam(true);},1000);}
+function drawExam(){let box=el('activeExam');box.innerHTML=`<div class="examtop"><div><h2>${escapeHtml(activeExam.title)}</h2><div class="muted">أجب عن جميع الأسئلة ثم سلّم الامتحان.</div></div><div class="timer">المتبقي: <span id="examTimer">${formatTime(secondsLeft)}</span></div></div>`;activeQuestions.forEach((q,i)=>{let d=document.createElement('div');d.className='qbox';let h=document.createElement('h3');h.textContent=`السؤال ${i+1}: ${q.prompt}`;d.append(h);q.options.forEach((o,j)=>{let l=document.createElement('label');l.className='choice';let r=document.createElement('input');r.type='radio';r.name='q'+q.id;r.checked=selected[q.id]===j;r.onchange=()=>selected[q.id]=j;let s=document.createElement('span');s.textContent=o;l.append(r,s);d.append(l)});box.append(d)});let b=document.createElement('button');b.className='btn';b.style.marginTop='20px';b.textContent='تسليم الإجابات';b.onclick=()=>finishExam(false);box.append(b);}
+function formatTime(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+async function finishExam(auto){if(timerHandle)clearInterval(timerHandle);if(!auto&&!confirm('هل أنت متأكد من تسليم الإجابات؟')){timerHandle=setInterval(()=>{secondsLeft--;let t=el('examTimer');if(t)t.textContent=formatTime(secondsLeft);if(secondsLeft<=0)finishExam(true)},1000);return;}let answers=activeQuestions.map(q=>({question_id:q.id,selected_option:selected[q.id]??null}));let {data,error}=await sb.rpc('submit_exam',{p_exam_id:activeExam.id,p_student_name:profile.full_name||user.email,p_answers:answers});if(error){alert('تعذر تسليم الإجابات: '+error.message);return;}show('resultPage');el('resultPage').innerHTML=`<h1>تم تسليم الامتحان</h1><p class="success">وصلت إجاباتك بنجاح.</p><h2>النتيجة: ${data.score} / ${data.max_score}</h2><p class="muted">${auto?'انتهى الوقت وتم التسليم تلقائياً.':'تم تسجيل إجاباتك.'}</p>`;try{await sb.functions.invoke('notify-teacher',{body:{submission_id:data.submission_id}})}catch(e){console.warn('Email notification failed',e)}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+init();
+</script></body></html>
